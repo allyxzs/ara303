@@ -1,0 +1,16 @@
+const buttons=[...document.querySelectorAll('.mode')];let operation='derivative';
+const expression=document.querySelector('#expression'), variable=document.querySelector('#variable'), point=document.querySelector('#point'), pointWrap=document.querySelector('#point-wrap'), error=document.querySelector('#error'), empty=document.querySelector('#empty'), result=document.querySelector('#result'), solveButton=document.querySelector('#solve');
+function setOperation(op){operation=op;buttons.forEach(b=>b.classList.toggle('active',b.dataset.op===op));pointWrap.hidden=op!=='limit';document.querySelector('.fx').textContent=op==='integral'?'∫ f(x) =':op==='limit'?'lim f(x) =':'f(x) =';}
+buttons.forEach(b=>b.addEventListener('click',()=>setOperation(b.dataset.op)));
+document.querySelectorAll('.examples button').forEach(b=>b.addEventListener('click',()=>{expression.value=b.dataset.value;expression.focus()}));
+document.querySelector('#clear').addEventListener('click',()=>{expression.value='';expression.focus()});
+function opName(op){return {derivative:'DERIVADA',integral:'INTEGRAL',limit:'LIMITE'}[op]}
+function render(data){empty.hidden=true;result.hidden=false;result.innerHTML='';result.className='answer-content';
+const head=document.createElement('div');head.className='result-head';head.innerHTML=`<span class="result-label">✦ RESULTADO</span><span class="result-op">${opName(data.operation)}</span>`;result.append(head);
+const expr=document.createElement('div');expr.className='result-expr';expr.textContent=(data.operation==='integral'?'∫ ':'lim ')+data.expression+(data.operation==='integral'?` d${variable.value}`:data.operation==='derivative'?`  em relação a ${variable.value}`:`  quando ${variable.value} → ${point.value}`);result.append(expr);
+const value=document.createElement('div');value.className='result-value';value.textContent=data.result+(data.operation==='integral'?' + C':'');result.append(value);
+const title=document.createElement('div');title.className='steps-title';title.textContent='RACIOCÍNIO EM ETAPAS';result.append(title);
+const list=document.createElement('div');data.steps.forEach((s,i)=>{const row=document.createElement('div');row.className='step';const n=document.createElement('span');n.className='step-num';n.textContent=String(i+1).padStart(2,'0');const p=document.createElement('p');p.textContent=s;row.append(n,p);list.append(row)});result.append(list);
+const hint=document.createElement('div');hint.className='hint';hint.textContent='✧  '+data.hint;result.append(hint)}
+solveButton.addEventListener('click',async()=>{error.textContent='';if(!expression.value.trim()){error.textContent='Escreva uma expressão para começar.';expression.focus();return}solveButton.disabled=true;solveButton.querySelector('span').textContent='Calculando…';try{const response=await fetch('/api/solve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({operation,expression:expression.value,variable:variable.value,point:point.value})});const data=await response.json();if(!response.ok)throw new Error(data.detail||'Não foi possível calcular.');render(data)}catch(e){error.textContent=e.message;result.hidden=true;empty.hidden=false}finally{solveButton.disabled=false;solveButton.querySelector('span').textContent='Resolver'}});
+expression.addEventListener('keydown',e=>{if(e.key==='Enter')solveButton.click()});
